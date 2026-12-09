@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ใบลงเวลาทำงาน</title>
+<meta name="claude:search" content="แอปลงเวลาทำงานสำหรับมือถือ สร้างรายชื่อทีมได้สูงสุด 30 คน ติกเลือกคนที่มาทำงานในแต่ละวัน ระบุวันที่ ชื่อทีม สถานที่ แล้วสร้างเป็นรูปภาพเพื่อส่งเข้า LINE คล้ายใบเช็คชื่อพนักงาน timesheet attendance">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06c755">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#f3f5f4;--card:#fff;--tx:#1b1f1d;--mut:#6b7570;--bd:#dfe4e1;--pri:#06c755;--priTx:#fff;--dng:#d93025;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121614;--card:#1c211f;--tx:#eef2f0;--mut:#9aa5a0;--bd:#2d3532;--dng:#ff6b60}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121614;--card:#1c211f;--tx:#eef2f0;--mut:#9aa5a0;--bd:#2d3532;--dng:#ff6b60}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:Sarabun,"Noto Sans Thai",system-ui,sans-serif;font-size:16px}
+main{max-width:560px;margin:0 auto;padding:10px 8px 40px}
+h1{font-size:20px;margin:6px 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+input[type=text],input[type=date]{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--bd);color:var(--tx);cursor:pointer}
+button.p{background:var(--pri);color:var(--priTx);font-weight:700;width:100%;padding:14px;font-size:17px}
+.row{display:flex;gap:8px;align-items:center}
+.row input{flex:1}
+.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.hd b{font-size:16px}
+.cnt{color:var(--mut);font-size:14px}
+#list{overflow-x:auto}
+.m{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;padding:6px 0;border-top:1px solid var(--bd)}
+.m span{flex:1;min-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r2{display:contents}
+.r2 small{color:var(--mut);font-size:13px}
+.m .r2 input{width:auto;height:auto;padding:7px 6px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;font-size:15px}
+.m .r2 input.t{width:56px;flex:none;padding:5px 2px;font-size:12px;text-align:center}
+.m .r2 input.n{flex:1;width:auto;min-width:40px;padding:5px 4px;font-size:12px;border-radius:6px}
+.m input{width:20px;height:20px;flex:none;accent-color:var(--pri)}
+.m span{font-size:14px}
+.m select{width:44px;flex:none;padding:5px 0;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit;font-size:12px}
+.m .x{background:none;color:var(--dng);padding:0;width:18px;flex:none;font-size:15px}
+.m input.ot{width:44px;height:auto;flex:none;padding:5px 2px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit;font-size:12px;text-align:center}
+.m.h{padding:0 0 2px;border-top:0}.m.h span{color:var(--mut);font-size:11px}.m.h b{font-weight:400;font-size:11px;color:var(--mut);text-align:center;flex:none}
+.m input[type=time]::-webkit-calendar-picker-indicator{display:none}
+.tools{display:flex;gap:8px;margin:8px 0}
+.tools button{flex:1;font-size:14px}
+#out img{width:100%;border-radius:10px;border:1px solid var(--bd)}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>📋 ใบลงเวลาทำงาน</h1>
+
+<div class="card">
+  <label>วันที่</label><input type="date" id="date">
+  <label>ชื่อทีม</label><input type="text" id="team" placeholder="เช่น ทีมช่างไฟ A">
+  <label>สถานที่ทำงาน</label><input type="text" id="loc" placeholder="เช่น ไซต์งาน โครงการ XYZ">
+</div>
+
+<div class="card">
+  <div class="hd"><b>รายชื่อทีม</b><span class="cnt" id="total"></span></div>
+  <div class="row"><input type="text" id="nm" placeholder="พิมพ์ชื่อ แล้วกด เพิ่ม"><button id="add">＋ เพิ่ม</button></div>
+  <div class="tools"><button id="all">เลือกทั้งหมด</button><button id="none">ล้างที่เลือก</button></div>
+  <div id="list"></div>
+  <p class="note">ติกช่องหน้าชื่อคนที่มาทำงานวันนี้ · กด ✕ เพื่อลบชื่อออกจากทีม</p>
+</div>
+
+<button class="p" id="send">📤 สร้างรูปและส่งเข้า LINE</button>
+<p class="note" id="msg"></p>
+<div class="card" id="out" hidden>
+  <img id="img" alt="ใบลงเวลา">
+  <div class="tools"><button id="dl">บันทึกรูป</button><button id="sh">ส่งอีกครั้ง</button></div>
+</div>
+</main>
+
+<script>
+const MAX=30, K='timesheet.v1';
+const $=id=>document.getElementById(id);
+let S={team:'',loc:'',members:[]}; // members: {n:name, on:bool}
+try{const r=localStorage.getItem(K);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+$('date').value=today();$('team').value=S.team;$('loc').value=S.loc;
+$('team').oninput=e=>{S.team=e.target.value;save()};
+$('loc').oninput=e=>{S.loc=e.target.value;save()};
+
+function render(){
+  const l=$('list');l.innerHTML='';
+  if(S.members.length){const h=document.createElement('div');h.className='m h';h.innerHTML='<i style="width:20px"></i><span>ชื่อ</span><b style="width:44px">OT</b><b style="width:56px">เข้า</b><b style="width:56px">ออก</b><b style="flex:1">หมายเหตุ</b><i style="width:18px"></i>';l.append(h)}
+  S.members.forEach((m,i)=>{
+    const d=document.createElement('div');d.className='m';
+    const c=document.createElement('input');c.type='checkbox';c.checked=m.on;
+    c.onchange=()=>{m.on=c.checked;save();count()};
+    const s=document.createElement('span');s.textContent=m.n;
+    s.onclick=()=>{c.checked=!c.checked;c.onchange()};
+    const x=document.createElement('button');x.className='x';x.textContent='✕';
+    x.onclick=()=>{if(x.dataset.s){S.members.splice(i,1);save();render()}else{x.dataset.s=1;x.textContent='ลบ?';setTimeout(()=>{x.dataset.s='';x.textContent='✕'},2500)}};
+    const o=document.createElement('input');o.type='text';o.inputMode='decimal';o.maxLength=4;o.className='ot';o.placeholder='0';o.title='โอที (ชั่วโมง)';
+    
+    o.value=m.ot||'';
+    o.oninput=()=>{o.value=o.value.replace(/[^0-9.]/g,'');m.ot=parseFloat(o.value)||0;if(m.ot&&!m.on){m.on=true;c.checked=true}save();count()};
+    const r2=document.createElement('div');r2.className='r2';
+    const mk=(ph,key,type)=>{const e=document.createElement('input');e.type='text';e.className=key==='note'?'n':'t';if(key!=='note'){e.inputMode='numeric';e.maxLength=5;ph='00:00'}e.value=m[key]||'';e.placeholder=ph;
+      e.oninput=()=>{if(key!=='note'){let v=e.value.replace(/\D/g,'').slice(0,4);if(v.length>2)v=v.slice(0,2)+':'+v.slice(2);e.value=v}m[key]=e.value;if(key!=='note'&&e.value&&!m.on){m.on=true;c.checked=true;count()}save()};return e};
+    const lb=t=>{const e=document.createElement('small');e.textContent=t;return e};
+    r2.append(mk('','tin','time'),mk('','tout','time'),mk('','note','text'));
+    d.append(c,s,o,r2,x);l.append(d);
+  });
+  count();
+}
+function count(){
+  const on=S.members.filter(m=>m.on).length;
+  const ot=S.members.filter(m=>m.on).reduce((a,m)=>a+(m.ot||0),0);
+  $('total').textContent='มา '+on+' / '+S.members.length+' คน'+(ot?' · OT '+(+ot.toFixed(2))+' ชม.':'')+' (สูงสุด '+MAX+')';
+}
+function add(){
+  const n=$('nm').value.trim();if(!n)return;
+  if(S.members.length>=MAX){$('msg').textContent='เพิ่มได้สูงสุด '+MAX+' คน';return}
+  S.members.push({n,on:false});$('nm').value='';$('msg').textContent='';save();render();
+}
+$('add').onclick=add;
+$('nm').onkeydown=e=>{if(e.key==='Enter')add()};
+$('all').onclick=()=>{S.members.forEach(m=>m.on=true);save();render()};
+$('none').onclick=()=>{S.members.forEach(m=>{m.on=false;m.ot=0;m.tin='';m.tout='';m.note=''});save();render()};
+
+function thDate(v){
+  try{return new Date(v+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric',weekday:'long'})}catch(e){return v}
+}
+async function draw(){
+  try{await document.fonts.load('700 20px Sarabun');await document.fonts.load('400 20px Sarabun')}catch(e){}
+  const mem=S.members.filter(m=>m.on);const ppl=mem.map(m=>m.n);const otTotal=mem.reduce((a,m)=>a+(m.ot||0),0);
+  const W=800,rowH=58,top=350,H=top+Math.max(ppl.length,1)*rowH+165;
+  const c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d'),F='Sarabun,"Noto Sans Thai",sans-serif';
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.fillStyle='#06c755';x.fillRect(0,0,W,110);
+  x.fillStyle='#fff';x.font='700 44px '+F;x.textBaseline='middle';x.fillText('ใบลงเวลาทำงาน',36,56);
+  x.fillStyle='#1b1f1d';
+  const info=[['วันที่',thDate($('date').value)],['ชื่อทีม',$('team').value||'-'],['สถานที่',$('loc').value||'-']];
+  info.forEach((r,i)=>{const y=160+i*50;x.font='700 30px '+F;x.fillStyle='#4a5550';x.fillText(r[0],36,y);x.font='400 30px '+F;x.fillStyle='#1b1f1d';x.fillText(r[1],190,y,W-220)});
+  x.fillStyle='#e9f9ef';x.fillRect(0,top-50,W,46);
+  x.fillStyle='#0a7a37';x.font='700 26px '+F;x.fillText('#',24,top-27);x.font='700 22px '+F;x.fillText('ชื่อ',70,top-27);x.fillText('เข้า',250,top-27);x.fillText('ออก',340,top-27);x.fillText('OT',432,top-27);x.fillText('หมายเหตุ',515,top-27);x.fillText('มา',W-62,top-27);
+  if(!ppl.length){x.fillStyle='#888';x.font='400 28px '+F;x.fillText('ไม่มีผู้มาทำงาน',150,top+26)}
+  ppl.forEach((n,i)=>{
+    const y=top+i*rowH;
+    if(i%2)  {x.fillStyle='#f6f8f7';x.fillRect(0,y,W,rowH)}
+    x.fillStyle='#1b1f1d';x.font='400 28px '+F;x.fillText(String(i+1),24,y+rowH/2);
+    const q=mem[i],cy=y+rowH/2;x.fillText(n,70,cy,170);x.font='400 24px '+F;x.fillText(q.tin||'-',250,cy);x.fillText(q.tout||'-',340,cy);if(q.ot){x.fillStyle='#e8590c';x.font='700 26px '+F;x.fillText(q.ot+' ชม.',432,cy)}x.fillStyle='#6b7570';x.font='400 22px '+F;x.fillText(q.note||'',515,cy,200);
+    
+    
+    x.fillStyle='#06c755';x.font='700 32px '+F;x.fillText('✔',W-56,y+rowH/2);
+  });
+  const ey=top+Math.max(ppl.length,1)*rowH;
+  x.strokeStyle='#06c755';x.lineWidth=3;x.beginPath();x.moveTo(30,ey+10);x.lineTo(W-30,ey+10);x.stroke();
+  x.fillStyle='#1b1f1d';x.font='700 32px '+F;x.fillText('รวมมาทำงาน '+ppl.length+' คน จากทั้งหมด '+S.members.length+' คน',36,ey+55);x.fillStyle='#e8590c';x.fillText('รวม OT '+(+otTotal.toFixed(2))+' ชั่วโมง',36,ey+98);
+  x.fillStyle='#9aa5a0';x.font='400 20px '+F;x.fillText('บันทึกเมื่อ '+new Date().toLocaleString('th-TH'),36,ey+142);
+  return new Promise(r=>c.toBlob(r,'image/png'));
+}
+let blob=null,fname='timesheet.png';
+async function make(){
+  blob=await draw();
+  fname='ใบลงเวลา_'+($('team').value||'ทีม')+'_'+$('date').value+'.png';
+  const u=URL.createObjectURL(blob);$('img').src=u;$('out').hidden=false;return u;
+}
+async function share(){
+  const f=new File([blob],fname,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:'ใบลงเวลาทำงาน'});$('msg').textContent='เลือก LINE ในหน้าต่างแชร์ได้เลย';return}
+    catch(e){if(e.name==='AbortError')return}
+  }
+  $('msg').textContent='เครื่องนี้แชร์ตรงไม่ได้ กด "บันทึกรูป" แล้วส่งใน LINE แทน';
+}
+$('send').onclick=async()=>{$('msg').textContent='กำลังสร้างรูป...';await make();$('msg').textContent='';await share();$('out').scrollIntoView({behavior:'smooth'})};
+$('sh').onclick=share;
+$('dl').onclick=()=>{
+  const a=document.createElement('a');a.href=$('img').src;a.download=fname;document.body.append(a);a.click();a.remove();
+  $('msg').textContent='ถ้าไม่เซฟอัตโนมัติ ให้กดค้างที่รูปแล้วเลือก "บันทึกรูปภาพ"';
+};
+render();
+</script>
+</body>
+</html>
