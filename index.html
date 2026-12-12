@@ -6,6 +6,9 @@
 <meta name="claude:search" content="แอปลงเวลาทำงานสำหรับมือถือ สร้างรายชื่อทีมได้สูงสุด 30 คน ติกเลือกคนที่มาทำงานในแต่ละวัน ระบุวันที่ ชื่อทีม สถานที่ แล้วสร้างเป็นรูปภาพเพื่อส่งเข้า LINE คล้ายใบเช็คชื่อพนักงาน timesheet attendance">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#06c755">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="ลงเวลา">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -48,28 +51,10 @@ button.p{background:var(--pri);color:var(--priTx);font-weight:700;width:100%;pad
 #out img{width:100%;border-radius:10px;border:1px solid var(--bd)}
 .note{font-size:13px;color:var(--mut);margin:8px 0 0}
 </style>
-<script>
-(function(){
-function rr(x,a,b,w,h,r,f){x.fillStyle=f;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()}
-function ic(s){var c=document.createElement('canvas');c.width=c.height=s;var x=c.getContext('2d'),u=s/512;
-x.fillStyle='#06c755';x.fillRect(0,0,s,s);
-rr(x,140*u,100*u,232*u,320*u,28*u,'#fff');rr(x,200*u,78*u,112*u,52*u,14*u,'#0a7a37');
-x.strokeStyle='#06c755';x.lineWidth=26*u;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(185*u,270*u);x.lineTo(235*u,320*u);x.lineTo(330*u,210*u);x.stroke();
-rr(x,185*u,360*u,142*u,14*u,7*u,'#cfd8d3');return c.toDataURL('image/png')}
-try{
-var i192=ic(192),i512=ic(512),base=location.href.split('#')[0].split('?')[0];
-var m={id:base,name:'ใบลงเวลาทำงาน',short_name:'ลงเวลา',lang:'th',start_url:base,scope:base.replace(/[^\/]*$/,''),display:'standalone',orientation:'portrait',background_color:'#06c755',theme_color:'#06c755',
-icons:[{src:i192,sizes:'192x192',type:'image/png',purpose:'any'},{src:i512,sizes:'512x512',type:'image/png',purpose:'any'}]};
-function L(rel,href){var l=document.createElement('link');l.rel=rel;l.href=href;document.head.appendChild(l)}
-L('manifest','data:application/manifest+json;charset=utf-8,'+encodeURIComponent(JSON.stringify(m)));
-L('apple-touch-icon',i192);L('icon',i192);
-}catch(e){}
-})();
-</script>
 </head>
 <body>
 <main>
-<h1>📋 ใบลงเวลาทำงาน</h1>
+<div class="hd"><h1>📋 ใบลงเวลาทำงาน</h1><button id="inst" hidden style="background:var(--pri);color:#fff;font-weight:700">⬇ ติดตั้งแอป</button></div>
 
 <div class="card">
   <label>วันที่</label><input type="date" id="date">
@@ -197,7 +182,11 @@ $('dl').onclick=()=>{
   $('msg').textContent='ถ้าไม่เซฟอัตโนมัติ ให้กดค้างที่รูปแล้วเลือก "บันทึกรูปภาพ"';
 };
 render();
+if("serviceWorker" in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+let dp=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('inst').hidden=false});
+$('inst').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('inst').hidden=true};
+window.addEventListener('appinstalled',()=>{$('inst').hidden=true});
 </script>
 </body>
 </html>
-
