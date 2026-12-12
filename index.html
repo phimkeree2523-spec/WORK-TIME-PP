@@ -6,6 +6,10 @@
 <meta name="claude:search" content="แอปลงเวลาทำงานสำหรับมือถือ สร้างรายชื่อทีมได้สูงสุด 30 คน ติกเลือกคนที่มาทำงานในแต่ละวัน ระบุวันที่ ชื่อทีม สถานที่ แล้วสร้างเป็นรูปภาพเพื่อส่งเข้า LINE คล้ายใบเช็คชื่อพนักงาน timesheet attendance">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#06c755">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="ลงเวลา">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap">
@@ -178,7 +182,7 @@ $('dl').onclick=()=>{
   $('msg').textContent='ถ้าไม่เซฟอัตโนมัติ ให้กดค้างที่รูปแล้วเลือก "บันทึกรูปภาพ"';
 };
 render();
+if("serviceWorker" in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 </script>
 </body>
 </html>
-
