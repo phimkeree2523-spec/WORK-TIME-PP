@@ -49,6 +49,7 @@ button.p{background:var(--pri);color:var(--priTx);font-weight:700;width:100%;pad
 .tools{display:flex;gap:8px;margin:8px 0}
 .tools button{flex:1;font-size:14px}
 #out img{width:100%;border-radius:10px;border:1px solid var(--bd)}
+#mod[hidden]{display:none!important}
 .note{font-size:13px;color:var(--mut);margin:8px 0 0}
 </style>
 </head>
@@ -70,21 +71,23 @@ button.p{background:var(--pri);color:var(--priTx);font-weight:700;width:100%;pad
   <p class="note">ติกช่องหน้าชื่อคนที่มาทำงานวันนี้ · กด ✕ เพื่อลบชื่อออกจากทีม</p>
 </div>
 
+<div class="card"><label>🔔 ข้อความแจ้งเตือนเมื่อเปิดแอป (เว้นว่าง = ไม่แสดง)</label><input type="text" id="rem" placeholder="เช่น อย่าลืมลงเวลาก่อน 09:00"></div>
 <button class="p" id="send">📤 สร้างรูปและส่งเข้า LINE</button>
 <p class="note" id="msg"></p>
 <div class="card" id="out" hidden>
   <img id="img" alt="ใบลงเวลา">
   <div class="tools"><button id="dl">บันทึกรูป</button><button id="sh">ส่งอีกครั้ง</button></div>
 </div>
-<p class="note" style="text-align:center">เวอร์ชัน 6</p>
+<p class="note" style="text-align:center">เวอร์ชัน 8</p>
 </main>
 
+<div id="mod" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:24px;z-index:9"><div class="card" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">🔔 แจ้งเตือน</b><p id="modt" style="white-space:pre-line;margin:10px 0 14px;line-height:1.5"></p><button class="p" id="modok">รับทราบ</button></div></div>
 <script>
 const MAX=30, K='timesheet.v1';
 const $=id=>document.getElementById(id);
 let S={team:'',loc:'',members:[]}; // members: {n:name, on:bool}
 try{const r=localStorage.getItem(K);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
-function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function save(){S.day=today();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 $('date').value=today();$('team').value=S.team;$('loc').value=S.loc;
 $('team').oninput=e=>{S.team=e.target.value;save()};
@@ -185,6 +188,16 @@ $('dl').onclick=()=>{
 };
 render();
 if("serviceWorker" in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+if(S.rem===undefined)S.rem='อย่าลืมติกคนที่มาทำงาน และกรอกเวลาเข้า-ออก ก่อนส่งเข้า LINE';
+$('rem').value=S.rem;
+$('rem').oninput=e=>{S.rem=e.target.value;save()};
+(function(){
+  const msgs=[];
+  if(S.rem&&S.rem.trim())msgs.push(S.rem.trim());
+  if(S.day&&S.day!==today()&&S.members.some(m=>m.on||m.ot||m.tin||m.tout||m.note))msgs.push('ข้อมูลของวันก่อนยังค้างอยู่ กด "ล้างที่เลือก" เพื่อเริ่มวันใหม่');
+  if(msgs.length){$('modt').textContent=msgs.join('\n\n');$('mod').hidden=false}
+})();
+$('modok').onclick=()=>{$('mod').hidden=true};
 let dp=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('inst').hidden=false});
 $('inst').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('inst').hidden=true};
@@ -192,4 +205,3 @@ window.addEventListener('appinstalled',()=>{$('inst').hidden=true});
 </script>
 </body>
 </html>
-
