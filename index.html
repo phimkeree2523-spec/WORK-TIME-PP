@@ -50,12 +50,23 @@ button.p{background:var(--pri);color:var(--priTx);font-weight:700;width:100%;pad
 .tools button{flex:1;font-size:14px}
 #out img{width:100%;border-radius:10px;border:1px solid var(--bd)}
 #mod[hidden]{display:none!important}
+.hl{background:#ffe14d;color:#1b1f1d;font-weight:700;padding:2px 8px;border-radius:4px}
+#edbar{border:2px solid #ffc400}
+#edbar[hidden],#why[hidden]{display:none}
+#fix{width:100%;margin-top:8px;padding:12px}
+#why select{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+.hi{display:block;width:100%;text-align:left;margin-top:8px}.hi small{color:var(--mut)}
 .note{font-size:13px;color:var(--mut);margin:8px 0 0}
 </style>
 </head>
 <body>
 <main>
 <div class="hd"><h1>📋 ใบลงเวลาทำงาน</h1><button id="inst" hidden style="background:var(--pri);color:#fff;font-weight:700">⬇ ติดตั้งแอป</button></div>
+
+<div class="card" id="edbar" hidden>
+  <div class="hd" style="margin:0"><span class="hl">กำลังแก้ไขบิล</span><button id="edx">ยกเลิก</button></div>
+  <p class="note" id="edt"></p>
+</div>
 
 <div class="card">
   <label>วันที่</label><input type="date" id="date">
@@ -72,13 +83,20 @@ button.p{background:var(--pri);color:var(--priTx);font-weight:700;width:100%;pad
   <p class="note">ติกช่องหน้าชื่อคนที่มาทำงานวันนี้ · กด ✕ เพื่อลบชื่อออกจากทีม</p>
 </div>
 
+<div class="card" id="why" hidden>
+  <label style="margin-top:0">เหตุผลที่แก้ไข</label>
+  <select id="rs"><option value="">เลือกเหตุผล</option><option>ลงเวลาผิด</option><option>OT ผิด</option><option>ชื่อผิด</option><option>ลืมใส่คน</option><option>ใส่คนเกิน</option><option value="*">อื่นๆ (พิมพ์เอง)</option></select>
+  <input type="text" id="rt" placeholder="พิมพ์เหตุผล" maxlength="80" style="margin-top:8px" hidden>
+</div>
 <button class="p" id="send">📤 สร้างรูปและส่งเข้า LINE</button>
+<button id="fix">✏️ แก้ไขใบที่ส่งแล้ว</button>
+<div class="card" id="hist" style="margin-top:8px" hidden></div>
 <p class="note" id="msg"></p>
 <div class="card" id="out" hidden>
   <img id="img" alt="ใบลงเวลา">
   <div class="tools"><button id="dl">บันทึกรูป</button><button id="sh">ส่งอีกครั้ง</button></div>
 </div>
-<p class="note" style="text-align:center">เวอร์ชัน 10</p>
+<p class="note" style="text-align:center">เวอร์ชัน 11</p>
 </main>
 
 <div id="mod" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:24px;z-index:9"><div class="card" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">🔔 แจ้งเตือน</b><p id="modt" style="white-space:pre-line;margin:10px 0 14px;line-height:1.5"></p><button class="p" id="modok">รับทราบ</button></div></div>
@@ -90,11 +108,67 @@ const MAX=30, K='timesheet.v1';
 const $=id=>document.getElementById(id);
 let S={team:'',loc:'',members:[]}; // members: {n:name, on:bool}
 try{const r=localStorage.getItem(K);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
-function save(){S.day=today();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function save(day){S.day=day||today();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-$('date').value=today();$('team').value=S.team;$('loc').value=S.loc;
+if(S.edit)S.edit.draft.date=today();
+$('date').value=S.edit?S.edit.date:today();$('team').value=S.team;$('loc').value=S.loc;
 $('team').oninput=e=>{S.team=e.target.value;save()};
 $('loc').oninput=e=>{S.loc=e.target.value;save()};
+
+$('date').onchange=e=>{if(S.edit){S.edit.date=e.target.value;save()}};
+
+// ===== ประวัติใบที่ส่ง และบิลแก้ไข (เก็บในเครื่องนี้ 30 วัน) =====
+const HK='timesheet.hist.v1',KEEP=30;
+let H=[];try{H=JSON.parse(localStorage.getItem(HK))||[]}catch(e){}
+H=H.filter(h=>Date.now()-h.at<KEEP*864e5);
+const saveH=()=>{H=H.slice(0,100);try{localStorage.setItem(HK,JSON.stringify(H))}catch(e){}};
+const copy=o=>JSON.parse(JSON.stringify(o));
+const snap=()=>({date:$('date').value,team:$('team').value,loc:$('loc').value,members:copy(S.members)});
+const same=(a,b)=>JSON.stringify([a.date,a.team,a.loc,a.members])===JSON.stringify([b.date,b.team,b.loc,b.members]);
+function newId(d){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let id;do{id=d.slice(5).replace('-','')+'-';for(let i=0;i<3;i++)id+=A[Math.floor(Math.random()*A.length)]}while(H.some(h=>h.id===id));return id}
+function keyed(ms){const c={},o=new Map();ms.filter(m=>m.on).forEach(m=>{const k=m.n.replace(/\s+/g,' ').trim().toLowerCase();c[k]=(c[k]||0)+1;o.set(k+'#'+c[k],m)});return o}
+// คืน {lines:ข้อความสิ่งที่เปลี่ยน, rows:สมาชิกที่ต้องไฮไลต์}
+function diff(a,b){
+  const lines=[],rows=new Set(),v=t=>t||'-';
+  if(a.date!==b.date)lines.push('วันที่: '+thDate(a.date)+' → '+thDate(b.date));
+  if(a.team!==b.team)lines.push('ชื่อทีม: '+v(a.team)+' → '+v(b.team));
+  if(a.loc!==b.loc)lines.push('สถานที่: '+v(a.loc)+' → '+v(b.loc));
+  const A=keyed(a.members),B=keyed(b.members);
+  B.forEach((m,k)=>{const o=A.get(k);
+    if(!o){lines.push('เพิ่ม: '+m.n);rows.add(m);return}
+    const p=[];
+    if((o.tin||'')!==(m.tin||''))p.push('เข้า '+v(o.tin)+' → '+v(m.tin));
+    if((o.tout||'')!==(m.tout||''))p.push('ออก '+v(o.tout)+' → '+v(m.tout));
+    if((o.ot||0)!==(m.ot||0))p.push('OT '+(o.ot||0)+' → '+(m.ot||0)+' ชม.');
+    if((o.note||'')!==(m.note||''))p.push('หมายเหตุ '+v(o.note)+' → '+v(m.note));
+    if(p.length){lines.push(m.n+': '+p.join(', '));rows.add(m)}
+  });
+  A.forEach((m,k)=>{if(!B.has(k))lines.push('ตัดออก: '+m.n)});
+  return {lines,rows};
+}
+function load(o){S.team=o.team;S.loc=o.loc;S.members=copy(o.members);$('team').value=o.team;$('loc').value=o.loc;$('date').value=o.date}
+function editUI(){
+  const e=S.edit;$('edbar').hidden=$('why').hidden=!e;$('fix').hidden=!!e;
+  $('send').textContent=e?'📤 สร้างบิลแก้ไขและส่งเข้า LINE':'📤 สร้างรูปและส่งเข้า LINE';
+  if(e){const h=H.find(h=>h.id===e.id);$('edt').textContent='ใบเลขที่ '+e.id+' · แก้ไขครั้งที่ '+((h?h.rev:0)+1)+' · แก้ข้อมูลด้านล่าง แล้วเลือกเหตุผลก่อนส่ง'}
+}
+function startEdit(h){
+  S.edit={id:h.id,date:h.date,draft:Object.assign(snap(),{day:S.day})};
+  load(h);$('rs').value='';$('rt').value='';$('rt').hidden=true;$('hist').hidden=true;$('out').hidden=true;$('msg').textContent='';
+  save();render();editUI();scrollTo({top:0,behavior:'smooth'});
+}
+function endEdit(){const d=S.edit.draft;S.edit=null;load(d);save(d.day);render();editUI()}
+$('edx').onclick=()=>{endEdit();$('msg').textContent=''};
+$('rs').onchange=()=>{$('rt').hidden=$('rs').value!=='*'};
+$('fix').onclick=()=>{
+  const l=$('hist');if(!l.hidden){l.hidden=true;return}
+  l.innerHTML='';const t=document.createElement('b');t.textContent=H.length?'เลือกใบที่ต้องการแก้ไข':'ยังไม่มีใบที่ส่งจากเครื่องนี้';l.append(t);
+  H.forEach(h=>{const b=document.createElement('button');b.className='hi';b.append(thDate(h.date)+' ');
+    if(h.rev){const g=document.createElement('span');g.className='hl';g.style.fontSize='12px';g.textContent='แก้ไขแล้ว '+h.rev+' ครั้ง';b.append(g)}
+    const s=document.createElement('small');s.textContent='เลขที่ '+h.id+' · '+(h.team||'ไม่มีชื่อทีม')+' · มา '+h.members.filter(m=>m.on).length+' คน';
+    b.append(document.createElement('br'),s);b.onclick=()=>startEdit(h);l.append(b)});
+  l.hidden=false;
+};
 
 function render(){
   const l=$('list');l.innerHTML='';
@@ -132,7 +206,7 @@ function add(){
   if(S.members.some(m=>m.n.replace(/\s+/g,' ').trim().toLowerCase()===n.toLowerCase())){const d=$('dup');d.textContent='มีชื่อ “'+n+'” ในทีมแล้ว เพิ่มซ้ำไม่ได้';d.hidden=false;return}
   $('dup').hidden=true;
   if(S.members.length>=MAX){$('msg').textContent='เพิ่มได้สูงสุด '+MAX+' คน';return}
-  S.members.push({n,on:false});$('nm').value='';$('msg').textContent='';save();render();
+  S.members.push({n,on:!!S.edit});$('nm').value='';$('msg').textContent='';save();render();
 }
 $('add').onclick=add;
 $('nm').oninput=()=>{$('dup').hidden=true};
@@ -144,24 +218,39 @@ function thDate(v){
   try{return new Date(v+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric',weekday:'long'})}catch(e){return v}
 }
 function fit(x,t,px,py,mw,sz,wt,F){let z=sz;x.font=wt+' '+z+'px '+F;while(z>14&&x.measureText(t).width>mw){z--;x.font=wt+' '+z+'px '+F}x.fillText(t,px,py)}
-async function draw(){
+function wrap(x,t,mw){const out=[];let l='';t.split(' ').forEach(w=>{const n=l?l+' '+w:w;if(l&&x.measureText(n).width>mw){out.push(l);l=w}else l=n});out.push(l);return out}
+async function draw(id,ed){
   try{await document.fonts.load('700 20px Sarabun');await document.fonts.load('400 20px Sarabun')}catch(e){}
   const mem=S.members.filter(m=>m.on);const ppl=mem.map(m=>m.n);const otTotal=mem.reduce((a,m)=>a+(m.ot||0),0);
-  const W=800,rowH=58,top=350,H=top+Math.max(ppl.length,1)*rowH+165;
-  const c=document.createElement('canvas');c.width=W;c.height=H;
-  const x=c.getContext('2d'),F='Sarabun,"Noto Sans Thai",sans-serif';
+  const W=800,rowH=58,c=document.createElement('canvas'),x=c.getContext('2d'),F='Sarabun,"Noto Sans Thai",sans-serif';
+  let el=[],off=0;
+  if(ed){
+    x.font='400 24px '+F;const L=ed.lines.length>12?ed.lines.slice(0,11).concat('และอีก '+(ed.lines.length-11)+' รายการ'):ed.lines;
+    L.forEach(t=>wrap(x,'• '+t,W-72).forEach(q=>el.push(q)));wrap(x,'เหตุผล: '+ed.reason,W-72).forEach(q=>el.push(q));
+    off=132+el.length*34;
+  }
+  const top=350+off,H=top+Math.max(ppl.length,1)*rowH+165;
+  c.width=W;c.height=H;
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
   x.fillStyle='#06c755';x.fillRect(0,0,W,110);
   x.fillStyle='#fff';x.font='700 44px '+F;x.textBaseline='middle';x.fillText('ใบลงเวลาทำงาน',36,56);
+  x.font='400 24px '+F;x.textAlign='right';x.fillText('เลขที่ '+id,W-36,58);x.textAlign='left';
+  if(ed){
+    const t='บิลแก้ไข ครั้งที่ '+ed.rev;x.font='700 42px '+F;const w=x.measureText(t).width;
+    x.fillStyle='#ffe14d';x.fillRect(28,126,w+32,62);x.fillStyle='#1b1f1d';x.fillText(t,44,158);
+    x.font='700 24px '+F;x.fillText('ใช้แทนใบเดิม เลขที่ '+id,36,214);
+    x.font='400 24px '+F;el.forEach((q,i)=>x.fillText(q,36,250+i*34,W-72));
+  }
   x.fillStyle='#1b1f1d';
   const info=[['วันที่',thDate($('date').value)],['ชื่อทีม',$('team').value||'-'],['สถานที่',$('loc').value||'-']];
-  info.forEach((r,i)=>{const y=160+i*50;x.font='700 30px '+F;x.fillStyle='#4a5550';x.fillText(r[0],36,y);x.font='400 30px '+F;x.fillStyle='#1b1f1d';x.fillText(r[1],190,y,W-220)});
+  info.forEach((r,i)=>{const y=160+off+i*50;x.font='700 30px '+F;x.fillStyle='#4a5550';x.fillText(r[0],36,y);x.font='400 30px '+F;x.fillStyle='#1b1f1d';x.fillText(r[1],190,y,W-220)});
   x.fillStyle='#e9f9ef';x.fillRect(0,top-50,W,46);
   x.fillStyle='#0a7a37';x.font='700 26px '+F;x.fillText('#',24,top-27);x.font='700 22px '+F;x.fillText('ชื่อ',60,top-27);x.fillText('เข้า',305,top-27);x.fillText('ออก',390,top-27);x.fillText('OT',470,top-27);x.fillText('หมายเหตุ',545,top-27);x.fillText('มา',W-70,top-27);
   if(!ppl.length){x.fillStyle='#888';x.font='400 28px '+F;x.fillText('ไม่มีผู้มาทำงาน',150,top+26)}
   ppl.forEach((n,i)=>{
     const y=top+i*rowH;
     if(i%2)  {x.fillStyle='#f6f8f7';x.fillRect(0,y,W,rowH)}
+    if(ed&&ed.rows.has(mem[i])){x.fillStyle='#fff6bf';x.fillRect(0,y,W,rowH)}
     x.fillStyle='#1b1f1d';x.font='400 28px '+F;x.fillText(String(i+1),24,y+rowH/2);
     const q=mem[i],cy=y+rowH/2;fit(x,n,60,cy,235,28,400,F);x.font='400 24px '+F;x.fillStyle='#1b1f1d';x.fillText(q.tin||'-',305,cy);x.fillText(q.tout||'-',390,cy);if(q.ot){x.fillStyle='#e8590c';x.font='700 26px '+F;x.fillText(q.ot+' ชม.',470,cy)}x.fillStyle='#6b7570';fit(x,q.note||'',545,cy,165,22,400,F);
     
@@ -176,9 +265,27 @@ async function draw(){
 }
 let blob=null,fname='timesheet.png';
 async function make(){
-  blob=await draw();
-  fname='ใบลงเวลา_'+($('team').value||'ทีม')+'_'+$('date').value+'.png';
-  const u=URL.createObjectURL(blob);$('img').src=u;$('out').hidden=false;return u;
+  const now=snap();let id,ed=null;
+  if(S.edit){
+    const h=H.find(h=>h.id===S.edit.id),reason=($('rs').value==='*'?$('rt').value:$('rs').value).trim();
+    if(!h){$('msg').textContent='ไม่พบใบเดิมในเครื่องนี้ กด "ยกเลิก" แล้วเลือกใหม่';return false}
+    const d=diff(h,now);
+    if(!d.lines.length){$('msg').textContent='ยังไม่มีข้อมูลที่เปลี่ยนจากใบเดิม';return false}
+    if(!reason){$('msg').textContent='กรุณาเลือกหรือพิมพ์เหตุผลที่แก้ไขก่อนส่ง';$('why').scrollIntoView({behavior:'smooth',block:'center'});return false}
+    // ไฮไลต์อ้างอิงแถวจาก S.members ตัวจริง
+    ed={rev:h.rev+1,reason,lines:d.lines,rows:diff(h,Object.assign({},now,{members:S.members})).rows};id=h.id;
+    blob=await draw(id,ed);
+    Object.assign(h,now,{rev:ed.rev,at:Date.now()});H=[h].concat(H.filter(q=>q!==h));
+  }else{
+    const old=H.find(h=>same(h,now)&&!h.rev);id=old?old.id:newId(now.date||today());
+    blob=await draw(id,null);
+    if(!old&&now.members.some(m=>m.on))H.unshift(Object.assign({id,rev:0,at:Date.now()},now));
+  }
+  saveH();
+  fname=(ed?'บิลแก้ไข'+ed.rev:'ใบลงเวลา')+'_'+(now.team||'ทีม')+'_'+now.date+'.png';
+  $('img').src=URL.createObjectURL(blob);$('out').hidden=false;$('hist').hidden=true;
+  if(ed)endEdit();
+  return true;
 }
 async function share(){
   const f=new File([blob],fname,{type:'image/png'});
@@ -188,18 +295,18 @@ async function share(){
   }
   $('msg').textContent='เครื่องนี้แชร์ตรงไม่ได้ กด "บันทึกรูป" แล้วส่งใน LINE แทน';
 }
-$('send').onclick=async()=>{$('msg').textContent='กำลังสร้างรูป...';await make();$('msg').textContent='';await share();$('out').scrollIntoView({behavior:'smooth'})};
+$('send').onclick=async()=>{$('msg').textContent='กำลังสร้างรูป...';if(!await make())return;$('msg').textContent='';await share();$('out').scrollIntoView({behavior:'smooth'})};
 $('sh').onclick=share;
 $('dl').onclick=()=>{
   const a=document.createElement('a');a.href=$('img').src;a.download=fname;document.body.append(a);a.click();a.remove();
   $('msg').textContent='ถ้าไม่เซฟอัตโนมัติ ให้กดค้างที่รูปแล้วเลือก "บันทึกรูปภาพ"';
 };
-render();
+render();editUI();
 if("serviceWorker" in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 (function(){
   const msgs=[];
   if(REMINDER.trim())msgs.push(REMINDER.trim());
-  if(S.day&&S.day!==today()&&S.members.some(m=>m.on||m.ot||m.tin||m.tout||m.note))msgs.push('ข้อมูลของวันก่อนยังค้างอยู่ กด "ล้างที่เลือก" เพื่อเริ่มวันใหม่');
+  if(!S.edit&&S.day&&S.day!==today()&&S.members.some(m=>m.on||m.ot||m.tin||m.tout||m.note))msgs.push('ข้อมูลของวันก่อนยังค้างอยู่ กด "ล้างที่เลือก" เพื่อเริ่มวันใหม่');
   if(msgs.length){$('modt').textContent=msgs.join('\n\n');$('mod').hidden=false}
 })();
 $('modok').onclick=()=>{$('mod').hidden=true};
@@ -210,4 +317,3 @@ window.addEventListener('appinstalled',()=>{$('inst').hidden=true});
 </script>
 </body>
 </html>
-
