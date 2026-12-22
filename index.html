@@ -102,7 +102,7 @@ button.p{background:var(--pri);color:var(--priTx);font-weight:700;width:100%;pad
 <div id="mod" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:24px;z-index:9"><div class="card" style="max-width:360px;width:100%;margin:0"><b style="font-size:18px">🔔 แจ้งเตือน</b><p id="modt" style="white-space:pre-line;margin:10px 0 14px;line-height:1.5"></p><button class="p" id="modok">รับทราบ</button></div></div>
 <script>
 // ===== ส่วนของ Admin: แก้ข้อความแจ้งเตือนตรงนี้ (เว้นว่าง '' = ไม่แสดง) =====
-const REMINDER='กรุณาใส่ชื่อและนามสกุลให้ถูกต้องด้วยนะครับ';
+const REMINDER='🆕 อัปเดตใหม่: แก้ไขบิลที่ส่งแล้วได้\nถ้าส่งผิด ให้กดปุ่ม "✏️ แก้ไขใบที่ส่งแล้ว" ก่อนแก้ทุกครั้ง\n\nกรุณาใส่ชื่อและนามสกุลให้ถูกต้องด้วยนะครับ';
 // ==========================================================================
 const MAX=30, K='timesheet.v1';
 const $=id=>document.getElementById(id);
@@ -317,4 +317,3 @@ window.addEventListener('appinstalled',()=>{$('inst').hidden=true});
 </script>
 </body>
 </html>
-
